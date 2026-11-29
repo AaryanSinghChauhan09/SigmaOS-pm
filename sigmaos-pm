@@ -113,13 +113,26 @@ track_install() {
     local pkg="$1"
     local pm="$2"
     # Extract name and version from package string (name-version format)
-    local name="${pkg%%-*}"
-    local version="${pkg#*-}"
+    # Use the last hyphen before a digit as the version separator
+    local name version
+    if [[ "$pkg" =~ ^(.+)-([0-9][^-]*)$ ]]; then
+        name="${BASH_REMATCH[1]}"
+        version="${BASH_REMATCH[2]}"
+    else
+        # Fallback: split on last hyphen
+        name="${pkg%-*}"
+        version="${pkg##*-}"
+    fi
     
     # Add to solver DB if sigmaos-pkg-solver is available
     if command -v "$SIGMA_PKG_SOLVER" &>/dev/null; then
+        local repo_file="$SIGMA_PM_DIR/repo.json"
+        # Create default repo file if it doesn't exist
+        if [[ ! -f "$repo_file" ]]; then
+            echo '{"candidates":[],"installed":[],"held":[]}' > "$repo_file"
+        fi
         echo "{\"name\":\"$name\",\"version\":\"$version\",\"arch\":\"$(uname -m)\",\"description\":\"Installed via $pm\",\"depends\":[],\"provides\":[],\"conflicts\":[],\"installed\":true}" | \
-        "$SIGMA_PKG_SOLVER" add --stdin 2>/dev/null || true
+        "$SIGMA_PKG_SOLVER" --repo "$repo_file" add --stdin --installed 2>/dev/null || true
     fi
 }
 
