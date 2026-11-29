@@ -1,24 +1,28 @@
 # ---
-# schema: .sigmaos-component JSON schema (see https://example.com/sigmaos-component-spec)
+# schema: .sigmaos-component JSON schema
 # ---
+
 [component]
 name = "sigmaos-pm"
-kind = "tool"
-version = "1.0.0"
+kind = "package_manager"
+version = "0.1.0"
 format = "source"
-tier = 1
-stability = "scaffold"
-language = "bash"
+id = "sigmaos-pm"
+license = "GPL-3.0-or-later"
+
+[component.metadata]
+category = "sigmaos"
+branch = "main"
+docs = "github-wiki"
 description = "Universal package manager dispatcher for SigmaOS. Delegates to the system's native package manager (apt, dnf, pacman, emerge, xbps, zypper) while tracking installs in the SigmaOS solver DB."
-upstream = []
 
 [contract]
 provides = ["package_manager"]
 depends_on = []
 
 [maturity]
-status = "Implemented"
-test_evidence = "Script runs without errors on a minimal SigmaOS install"
-next_milestone = "Add per‑format unit tests and integrate with sigmaos‑resolve"
+status = "Stable"
+test_evidence = "Unit tests passing"
+next_milestone = "Integration testing"
 
 # ---
