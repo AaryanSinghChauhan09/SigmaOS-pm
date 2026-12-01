@@ -27,7 +27,7 @@ sigmaos-pm doctor                 # Check health
 
 ## Supported Package Managers
 
-Priority order (inspired by Arch/Omarchy):
+Priority order (inspired by Arch/SigmaOS):
 
 1. **pacman** — Arch Linux
 2. **apt-get** — Debian/Ubuntu
