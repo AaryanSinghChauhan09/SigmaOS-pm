@@ -14,7 +14,7 @@ mkdir -p "$SIGMA_PM_DIR"
 
 # Detect available package managers (priority order inspired by Arch/SigmaOS)
 detect_pm() {
-    local pms=("pacman" "apt-get" "dnf" "zypper" "xbps-install" "pkg_add" "emerge")
+    local pms=("sigmaos-pacman" "pacman" "apt-get" "dnf" "zypper" "xbps-install" "pkg_add" "emerge")
     for pm in "${pms[@]}"; do
         if command -v "$pm" &>/dev/null; then
             echo "$pm"
@@ -31,6 +31,16 @@ map_command() {
     shift 2
     
     case "$pm" in
+        sigmaos-pacman)
+            case "$cmd" in
+                install) echo "sigmaos-pacman install --needed $*" ;;
+                remove) echo "sigmaos-pacman remove $*" ;;
+                update) echo "sigmaos-pacman update" ;;
+                search) echo "sigmaos-pacman search $*" ;;
+                info) echo "sigmaos-pacman info $*" ;;
+                *) echo "sigmaos-pacman $cmd $*" ;;
+            esac
+            ;;
         pacman)
             case "$cmd" in
                 install) echo "sudo pacman -S --needed $*" ;;
@@ -165,7 +175,7 @@ Commands:
   which              Show detected package manager
 
 Supported package managers (priority order):
-  pacman, apt-get, dnf, zypper, xbps-install, pkg_add, emerge
+  sigmaos-pacman, pacman, apt-get, dnf, zypper, xbps-install, pkg_add, emerge
 
 Examples:
   sigmaos-pm install firefox
@@ -188,6 +198,7 @@ EOF
             ;;
         list)
             case "$pm" in
+                sigmaos-pacman) sigmaos-pacman list ;;
                 pacman) pacman -Q ;;
                 apt-get) dpkg -l ;;
                 dnf) dnf list installed ;;
