@@ -12,6 +12,9 @@ SIGMA_PKG_SOLVER="${SIGMA_PKG_SOLVER:-sigmaos-pkg-solver}"
 
 mkdir -p "$SIGMA_PM_DIR"
 
+# Shell-quote args so eval below cannot be injected via package names.
+q() { printf '%q ' "$@"; }
+
 # Detect available package managers (priority order inspired by Arch/SigmaOS)
 detect_pm() {
     local pms=("sigmaos-pacman" "pacman" "apt-get" "dnf" "zypper" "xbps-install" "pkg_add" "emerge")
@@ -33,82 +36,82 @@ map_command() {
     case "$pm" in
         sigmaos-pacman)
             case "$cmd" in
-                install) echo "sigmaos-pacman install --needed $*" ;;
-                remove) echo "sigmaos-pacman remove $*" ;;
+                install) echo "sigmaos-pacman install --needed $(q "$@")" ;;
+                remove) echo "sigmaos-pacman remove $(q "$@")" ;;
                 update) echo "sigmaos-pacman update" ;;
-                search) echo "sigmaos-pacman search $*" ;;
-                info) echo "sigmaos-pacman info $*" ;;
-                *) echo "sigmaos-pacman $cmd $*" ;;
+                search) echo "sigmaos-pacman search $(q "$@")" ;;
+                info) echo "sigmaos-pacman info $(q "$@")" ;;
+                *) echo "sigmaos-pacman $cmd $(q "$@")" ;;
             esac
             ;;
         pacman)
             case "$cmd" in
-                install) echo "sudo pacman -S --needed $*" ;;
-                remove) echo "sudo pacman -Rns $*" ;;
+                install) echo "sudo pacman -S --needed $(q "$@")" ;;
+                remove) echo "sudo pacman -Rns $(q "$@")" ;;
                 update) echo "sudo pacman -Syu" ;;
-                search) echo "pacman -Ss $*" ;;
-                info) echo "pacman -Si $*" ;;
-                *) echo "pacman $cmd $*" ;;
+                search) echo "pacman -Ss $(q "$@")" ;;
+                info) echo "pacman -Si $(q "$@")" ;;
+                *) echo "pacman $cmd $(q "$@")" ;;
             esac
             ;;
         apt-get)
             case "$cmd" in
-                install) echo "sudo apt-get install -y $*" ;;
-                remove) echo "sudo apt-get remove -y $*" ;;
-                update) echo "sudo apt-get update && sudo apt-get upgrade -y" ;;
-                search) echo "apt-cache search $*" ;;
-                info) echo "apt-cache show $*" ;;
-                *) echo "apt-get $cmd $*" ;;
+                install) echo "sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y $(q "$@")" ;;
+                remove) echo "sudo env DEBIAN_FRONTEND=noninteractive apt-get remove -y $(q "$@")" ;;
+                update) echo "sudo env DEBIAN_FRONTEND=noninteractive apt-get update && sudo env DEBIAN_FRONTEND=noninteractive apt-get upgrade -y" ;;
+                search) echo "apt-cache search $(q "$@")" ;;
+                info) echo "apt-cache show $(q "$@")" ;;
+                *) echo "apt-get $cmd $(q "$@")" ;;
             esac
             ;;
         dnf)
             case "$cmd" in
-                install) echo "sudo dnf install -y $*" ;;
-                remove) echo "sudo dnf remove -y $*" ;;
+                install) echo "sudo dnf install -y $(q "$@")" ;;
+                remove) echo "sudo dnf remove -y $(q "$@")" ;;
                 update) echo "sudo dnf upgrade -y" ;;
-                search) echo "dnf search $*" ;;
-                info) echo "dnf info $*" ;;
-                *) echo "dnf $cmd $*" ;;
+                search) echo "dnf search $(q "$@")" ;;
+                info) echo "dnf info $(q "$@")" ;;
+                *) echo "dnf $cmd $(q "$@")" ;;
             esac
             ;;
         zypper)
             case "$cmd" in
-                install) echo "sudo zypper install -y $*" ;;
-                remove) echo "sudo zypper remove -y $*" ;;
+                install) echo "sudo zypper install -y $(q "$@")" ;;
+                remove) echo "sudo zypper remove -y $(q "$@")" ;;
                 update) echo "sudo zypper refresh && sudo zypper update -y" ;;
-                search) echo "zypper search $*" ;;
-                info) echo "zypper info $*" ;;
-                *) echo "zypper $cmd $*" ;;
+                search) echo "zypper search $(q "$@")" ;;
+                info) echo "zypper info $(q "$@")" ;;
+                *) echo "zypper $cmd $(q "$@")" ;;
             esac
             ;;
         xbps-install)
             case "$cmd" in
-                install) echo "sudo xbps-install -Sy $*" ;;
-                remove) echo "sudo xbps-remove -R $*" ;;
+                install) echo "sudo xbps-install -Sy $(q "$@")" ;;
+                remove) echo "sudo xbps-remove -R $(q "$@")" ;;
                 update) echo "sudo xbps-install -Suy" ;;
-                search) echo "xbps-query -Rs $*" ;;
-                info) echo "xbps-query -R $*" ;;
-                *) echo "xbps $cmd $*" ;;
+                search) echo "xbps-query -Rs $(q "$@")" ;;
+                info) echo "xbps-query -R $(q "$@")" ;;
+                *) echo "xbps $cmd $(q "$@")" ;;
             esac
             ;;
         pkg_add)
             case "$cmd" in
-                install) echo "sudo pkg_add $*" ;;
-                remove) echo "sudo pkg_delete $*" ;;
+                install) echo "sudo pkg_add $(q "$@")" ;;
+                remove) echo "sudo pkg_delete $(q "$@")" ;;
                 update) echo "sudo pkg_add -u" ;;
-                search) echo "pkg_search $*" ;;
-                info) echo "pkg_info $*" ;;
-                *) echo "pkg $cmd $*" ;;
+                search) echo "pkg_search $(q "$@")" ;;
+                info) echo "pkg_info $(q "$@")" ;;
+                *) echo "pkg $cmd $(q "$@")" ;;
             esac
             ;;
         emerge)
             case "$cmd" in
-                install) echo "sudo emerge --ask $*" ;;
-                remove) echo "sudo emerge --depclean --ask $*" ;;
+                install) echo "sudo emerge --ask $(q "$@")" ;;
+                remove) echo "sudo emerge --depclean --ask $(q "$@")" ;;
                 update) echo "sudo emerge --sync --deep --update --ask @world" ;;
-                search) echo "emerge --search $*" ;;
-                info) echo "emerge --info $*" ;;
-                *) echo "emerge $cmd $*" ;;
+                search) echo "emerge --search $(q "$@")" ;;
+                info) echo "emerge --info $(q "$@")" ;;
+                *) echo "emerge $cmd $(q "$@")" ;;
             esac
             ;;
         *)
