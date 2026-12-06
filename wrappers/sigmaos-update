@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# sigmaos-update – SigmaOS system updater.
+# Debian model on apt systems (safe-upgrade, security-only mode,
+# unattended-upgrades when present), Arch model on pacman systems
+# (checkupdates dry-run, -Syu apply). Takes a pre-update snapshot via
+# sigmaos-timeshift-integration when available.
+#
+# Usage: sigmaos-update [--check] [--security-only] [--yes] [--no-snapshot]
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SIGMAOS_BASE="${SIGMAOS_WORK_DIR:-$(cd "$SCRIPT_DIR/.." && pwd)}"
+
+CHECK_ONLY=0
+SECURITY_ONLY=0
+ASSUME_YES=0
+NO_SNAPSHOT=0
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --check)          CHECK_ONLY=1; shift ;;
+        --security-only)  SECURITY_ONLY=1; shift ;;
+        --yes|-y)         ASSUME_YES=1; shift ;;
+        --no-snapshot)    NO_SNAPSHOT=1; shift ;;
+        -h|--help)
+            sed -n '2,10p' "$0"; exit 0 ;;
+        *) echo "Unknown option: $1" >&2; exit 1 ;;
+    esac
+done
+
+FORMAT=$(grep -m1 'format\s*=' "$SIGMAOS_BASE/system.toml" 2>/dev/null | sed 's/.*format\s*=\s*//' | tr -d '"' | tr -d "'" | xargs)
+FORMAT="${FORMAT:-arch-pkg}"
+
+snapshot() {
+    [[ $NO_SNAPSHOT -eq 1 ]] && return 0
+    local ts="$SCRIPT_DIR/sigmaos-timeshift-integration"
+    [[ -x "$ts" ]] || return 0
+    echo "→ pre-update snapshot (sigmaos-timeshift-integration)"
+    "$ts" create "sigmaos-update $(date -u +%Y-%m-%dT%H:%M:%SZ)" || \
+        echo "WARNING: snapshot failed — continuing anyway" >&2
+}
+
+confirm() {
+    [[ $ASSUME_YES -eq 1 || $CHECK_ONLY -eq 1 ]] && return 0
+    [[ ! -t 0 ]] && return 0   # non-interactive (live ISO, CI): proceed
+    read -rp "Proceed with system update? [y/N] " ans
+    [[ "$ans" =~ ^[Yy]$ ]]
+}
+
+case "$FORMAT" in
+    arch-pkg)
+        if [[ $SECURITY_ONLY -eq 1 ]]; then
+            echo "NOTE: Arch has no separate security repo — running full -Syu." >&2
+        fi
+        if [[ $CHECK_ONLY -eq 1 ]]; then
+            if command -v checkupdates >/dev/null; then
+                echo "→ checkupdates (available upgrades)"
+                checkupdates || true
+            else
+                echo "→ pacman -Qu (available upgrades)"
+                pacman -Qu || true
+            fi
+            exit 0
+        fi
+        snapshot
+        confirm || { echo "aborted"; exit 1; }
+        echo "→ pacman -Syu --needed"
+        pacman -Syu --needed ${ASSUME_YES:+--noconfirm}
+        ;;
+    apt-pkg)
+        if [[ $CHECK_ONLY -eq 1 ]]; then
+            # Read-only check: a failed refresh (e.g. unprivileged user)
+            # must not hide the upgradable list.
+            echo "→ apt-get update"
+            apt-get update || echo "WARNING: apt-get update failed; listing may be stale" >&2
+            echo "→ apt list --upgradable"
+            apt list --upgradable 2>/dev/null || true
+            exit 0
+        fi
+        echo "→ apt-get update"
+        apt-get update
+        if [[ $SECURITY_ONLY -eq 1 ]]; then
+            if command -v unattended-upgrade >/dev/null 2>&1; then
+                snapshot
+                confirm || { echo "aborted"; exit 1; }
+                echo "→ unattended-upgrade (Debian security channel)"
+                unattended-upgrade --minimal-origins || true
+            else
+                echo "→ no unattended-upgrades; upgrading security-origin packages only"
+                pkgs=$(apt list --upgradable 2>/dev/null | grep -iE 'security|deb-security' | cut -d/ -f1 || true)
+                if [[ -z "$pkgs" ]]; then
+                    echo "No upgradable packages from security origins."
+                    exit 0
+                fi
+                snapshot
+                confirm || { echo "aborted"; exit 1; }
+                # shellcheck disable=SC2086
+                apt-get install -y --only-upgrade $pkgs
+            fi
+        else
+            snapshot
+            confirm || { echo "aborted"; exit 1; }
+            echo "→ apt-get --with-new-pkgs upgrade -y (safe-upgrade)"
+            apt-get --with-new-pkgs upgrade -y
+        fi
+        ;;
+    *)
+        echo "sigmaos-update: no updater implemented for format=$FORMAT yet." >&2
+        echo "Use sigmaos-pm / the native tool directly." >&2
+        exit 1
+        ;;
+esac
+
+echo "=== sigmaos-update complete ($FORMAT) ==="

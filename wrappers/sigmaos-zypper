@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# sigmaos-zypper – Zypper/openSUSE package-manager wrapper for SigmaOS
+set -euo pipefail
+
+SIGMAOS_BASE="${SIGMAOS_WORK_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+
+ACTION="${1:-install}"
+PKG="${2:-}"
+
+if [[ -z "$PKG" ]]; then
+    echo "Usage: sigmaos-zypper <install|remove|search> <package>" >&2
+    exit 1
+fi
+
+FORMAT=$(grep -m1 'format\s*=' "$SIGMAOS_BASE/system.toml" 2>/dev/null | sed 's/.*format\s*=\s*//' | tr -d '"' | tr -d "'" | xargs)
+if [[ "$FORMAT" != "zypper-pkg" ]]; then
+    echo "sigmaos-zypper requires format=zypper-pkg in system.toml (current: $FORMAT)" >&2
+    exit 1
+fi
+
+case "$ACTION" in
+    install)
+        echo "→ zypper install -y $PKG"
+        zypper install -y "$PKG"
+        ;;
+    remove)
+        echo "→ zypper remove -y $PKG"
+        zypper remove -y "$PKG"
+        ;;
+    search)
+        echo "→ zypper search $PKG"
+        zypper search "$PKG"
+        ;;
+    *)
+        echo "Unknown action: $ACTION" >&2
+        exit 1
+        ;;
+esac
+
+DB_DIR="$SIGMAOS_BASE/sigmaos-db/installed"
+mkdir -p "$DB_DIR"
+echo "$ACTION $PKG $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$DB_DIR/zypper.log"

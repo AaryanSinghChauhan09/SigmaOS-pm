@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# usage: sigmaos-profile-save <profile-name>
+# dumps the current system.toml and the component COMPONENT.toml paths into a tar.gz
+
+if [[ $# -lt 1 ]]; then
+    echo "Usage: sigmaos-profile-save <profile-name>" >&2
+    exit 1
+fi
+
+NAME=$1
+# Profile names become file names — reject anything that could escape
+# the profiles directory.
+if [[ ! "$NAME" =~ ^[A-Za-z0-9._-]+$ ]]; then
+    echo "Invalid profile name '$NAME' (allowed: A-Z a-z 0-9 . _ -)" >&2
+    exit 1
+fi
+
+SIGMAOS_BASE="${SIGMAOS_WORK_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+BASEDIR="$SIGMAOS_BASE"
+PROFILE_DIR="$BASEDIR/profiles"
+mkdir -p "$PROFILE_DIR"
+
+TARBALL="$PROFILE_DIR/${NAME}.tar.gz"
+
+# Collect the file list first so the archive is written in one pass
+# (tar -rf appends and cannot produce a valid .tar.gz).
+LIST=()
+if [[ -f "$BASEDIR/system.toml" ]]; then
+    LIST+=("system.toml")
+fi
+for comp_dir in "$BASEDIR"/SigmaOS-*/; do
+    comp_name="$(basename "$comp_dir")"
+    if [[ -f "$comp_dir/COMPONENT.toml" ]]; then
+        LIST+=("$comp_name/COMPONENT.toml")
+    fi
+done
+
+if [[ ${#LIST[@]} -eq 0 ]]; then
+    echo "Nothing to save: no system.toml or component manifests found." >&2
+    exit 1
+fi
+
+tar czf "$TARBALL" -C "$BASEDIR" "${LIST[@]}"
+echo "Profile '$NAME' saved to $TARBALL (${#LIST[@]} files)"

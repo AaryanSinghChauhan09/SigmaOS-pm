@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# sigmaos-dnf – DNF/Fedora package-manager wrapper for SigmaOS
+set -euo pipefail
+
+SIGMAOS_BASE="${SIGMAOS_WORK_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+
+ACTION="${1:-install}"
+PKG="${2:-}"
+
+if [[ -z "$PKG" ]]; then
+    echo "Usage: sigmaos-dnf <install|remove|search> <package>" >&2
+    exit 1
+fi
+
+FORMAT=$(grep -m1 'format\s*=' "$SIGMAOS_BASE/system.toml" 2>/dev/null | sed 's/.*format\s*=\s*//' | tr -d '"' | tr -d "'" | xargs)
+if [[ "$FORMAT" != "dnf-pkg" ]]; then
+    echo "sigmaos-dnf requires format=dnf-pkg in system.toml (current: $FORMAT)" >&2
+    exit 1
+fi
+
+case "$ACTION" in
+    install)
+        echo "→ dnf install -y $PKG"
+        dnf install -y "$PKG"
+        ;;
+    remove)
+        echo "→ dnf remove -y $PKG"
+        dnf remove -y "$PKG"
+        ;;
+    search)
+        echo "→ dnf search $PKG"
+        dnf search "$PKG"
+        ;;
+    *)
+        echo "Unknown action: $ACTION" >&2
+        exit 1
+        ;;
+esac
+
+DB_DIR="$SIGMAOS_BASE/sigmaos-db/installed"
+mkdir -p "$DB_DIR"
+echo "$ACTION $PKG $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$DB_DIR/dnf.log"

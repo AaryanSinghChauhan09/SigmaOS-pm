@@ -1,0 +1,2 @@
+[package_manager]
+format = "nix-pkg"

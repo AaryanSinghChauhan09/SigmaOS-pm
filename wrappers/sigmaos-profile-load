@@ -1,0 +1,62 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# usage: sigmaos-profile-load <profile-name>
+# restores system.toml and component COMPONENT.toml files from a saved tar.gz.
+# Existing files are backed up to <file>.bak-<timestamp> before overwrite.
+
+if [[ $# -lt 1 ]]; then
+    echo "Usage: sigmaos-profile-load <profile-name>" >&2
+    exit 1
+fi
+
+NAME=$1
+if [[ ! "$NAME" =~ ^[A-Za-z0-9._-]+$ ]]; then
+    echo "Invalid profile name '$NAME' (allowed: A-Z a-z 0-9 . _ -)" >&2
+    exit 1
+fi
+
+SIGMAOS_BASE="${SIGMAOS_WORK_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+BASEDIR="$SIGMAOS_BASE"
+PROFILE_DIR="$BASEDIR/profiles"
+TARBALL="$PROFILE_DIR/${NAME}.tar.gz"
+
+if [[ ! -f "$TARBALL" ]]; then
+    echo "Profile '$NAME' not found at $TARBALL" >&2
+    exit 1
+fi
+
+ts="$(date -u +%Y%m%dT%H%M%SZ)"
+restore_one() {
+    local src="$1" dst="$2"
+    mkdir -p "$(dirname "$dst")"
+    if [[ -f "$dst" ]]; then
+        cp -a "$dst" "$dst.bak-$ts"
+    fi
+    cp -a "$src" "$dst"
+    echo "restored: ${dst#$BASEDIR/}"
+}
+
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+tar xf "$TARBALL" -C "$tmp"
+
+restored=0
+if [[ -f "$tmp/system.toml" ]]; then
+    restore_one "$tmp/system.toml" "$BASEDIR/system.toml"
+    restored=$((restored + 1))
+fi
+
+for comp_file in "$tmp"/SigmaOS-*/COMPONENT.toml; do
+    [[ -f "$comp_file" ]] || continue
+    comp_name="$(basename "$(dirname "$comp_file")")"
+    # Only restore manifests for components that exist locally; a profile
+    # must not conjure up empty component directories.
+    if [[ -d "$BASEDIR/$comp_name" ]]; then
+        restore_one "$comp_file" "$BASEDIR/$comp_name/COMPONENT.toml"
+        restored=$((restored + 1))
+    else
+        echo "skip (no local checkout): $comp_name"
+    fi
+done
+
+echo "Profile '$NAME' loaded from $TARBALL ($restored files restored, backups: *.bak-$ts)"

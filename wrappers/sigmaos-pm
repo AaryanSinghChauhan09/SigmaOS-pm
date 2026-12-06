@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+set -euo pipefail
+# Universal package manager dispatcher for SigmaOS.
+# Reads the [package_manager] section of system.toml to determine the format.
+# Supported formats: arch-pkg, dnf-pkg, gentoo-ebuild, apt-pkg, xbps-pkg, zypper-pkg, pkgsrc.
+# Usage: sigmaos-pm <install|remove|search> <package-name>
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+SIGMAOS_BASE="${SIGMAOS_WORK_DIR:-$(cd "$SCRIPT_DIR/.." && pwd)}"
+
+if [[ $# -lt 2 ]]; then
+    echo "Usage: sigmaos-pm <install|remove|search> <package-name>" >&2
+    exit 1
+fi
+
+ACTION=$1
+PKG=$2
+
+# Determine format from system.toml (simple grep for 'format')
+SYSTOML="$SIGMAOS_BASE/system.toml"
+FORMAT=$(grep -m1 'format\s*=' "$SYSTOML" 2>/dev/null | sed 's/.*format\s*=\s*//' | tr -d '"' | tr -d "'" | xargs)
+
+# Fallback if not found
+if [[ -z "$FORMAT" ]]; then
+    FORMAT="arch-pkg"
+fi
+
+# Map format -> wrapper script
+case "$FORMAT" in
+    arch-pkg)   WRAPPER="$SCRIPT_DIR/sigmaos-pacman" ;;
+    dnf-pkg)    WRAPPER="$SCRIPT_DIR/sigmaos-dnf" ;;
+    gentoo-ebuild) WRAPPER="$SCRIPT_DIR/sigmaos-emerge" ;;
+    apt-pkg)    WRAPPER="$SCRIPT_DIR/sigmaos-apt" ;;
+    xbps-pkg)   WRAPPER="$SCRIPT_DIR/sigmaos-xbps" ;;
+    zypper-pkg) WRAPPER="$SCRIPT_DIR/sigmaos-zypper" ;;
+    pkgsrc)     WRAPPER="$SCRIPT_DIR/sigmaos-pkgsrc" ;;
+    *)
+        echo "Unsupported package manager format: $FORMAT" >&2
+        exit 1
+        ;;
+esac
+
+if [[ ! -x "$WRAPPER" ]]; then
+    echo "Wrapper script not found or not executable: $WRAPPER" >&2
+    exit 1
+fi
+
+echo "→ Dispatching to $WRAPPER $ACTION $PKG"
+exec "$WRAPPER" "$ACTION" "$PKG"

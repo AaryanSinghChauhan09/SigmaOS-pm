@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# sigmaos-timeshift-integration – Timeshift/rsync snapshot wrapper for SigmaOS
+# Used as a pre-upgrade hook on non-Btrfs filesystems (ext4, XFS, etc.)
+set -euo pipefail
+
+ACTION="${1:-create}"
+DESCRIPTION="${2:-sigmaos-timeshift $(date -u +%Y-%m-%dT%H:%M:%SZ)}"
+
+if ! command -v timeshift &>/dev/null; then
+    echo "timeshift not installed – skipping Timeshift snapshot" >&2
+    exit 0
+fi
+
+case "$ACTION" in
+    create)
+        echo "→ timeshift --create --comments \"$DESCRIPTION\""
+        timeshift --create --comments "$DESCRIPTION" --tags D || true
+        ;;
+    restore)
+        echo "→ timeshift --restore"
+        timeshift --restore || true
+        ;;
+    list)
+        timeshift --list || true
+        ;;
+    *)
+        echo "Usage: sigmaos-timeshift-integration <create|restore|list> [description]" >&2
+        exit 1
+        ;;
+esac

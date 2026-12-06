@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# sigmaos-pkg-diff — report what SigmaOS adds on top of a stock Arch base.
+#
+# EndeavourOS-style transparency: `pacman -Rns $(sigmaos-pkg-diff)` shows
+# everything SigmaOS installed beyond `base`. Three sections:
+#
+#   explicit   Packages installed by name that are not in the `base` group
+#   sigmaos    Packages belonging to SigmaOS/omarchy package groups
+#   foreign    Packages not from any configured repo (AUR/local builds)
+#
+# Usage:
+#   sigmaos-pkg-diff            Human-readable report (default)
+#   sigmaos-pkg-diff --names    One package name per line (script-friendly)
+#   sigmaos-pkg-diff --markdown Markdown table for the handbook/wiki
+#
+# Requires pacman (Arch) — on other formats it prints nothing and exits 0 so
+# callers can treat it as best-effort.
+
+set -euo pipefail
+
+# A `pacman` on PATH may be a SigmaOS wrapper without ALPM query support;
+# probe for real pacman behaviour before trusting it.
+if ! command -v pacman >/dev/null 2>&1 || ! pacman -Q >/dev/null 2>&1; then
+  exit 0
+fi
+
+mode=report
+case "${1:-}" in
+  --names) mode=names ;;
+  --markdown) mode=markdown ;;
+  -h|--help) sed -n '2,20p' "$0"; exit 0 ;;
+  "") ;;
+  *) echo "Unknown option: $1" >&2; exit 2 ;;
+esac
+
+# Packages the user/system explicitly installed by name.
+explicit=$(pacman -Qqe 2>/dev/null | sort -u || true)
+
+# Everything reachable from the `base` group (recursive).
+base_members=$(pacman -Qqg base 2>/dev/null | sort -u || true)
+
+sigmaos_added=$(comm -23 <(printf '%s\n' "$explicit") <(printf '%s\n' "$base_members") || true)
+
+# SigmaOS-owned groups: any group whose name mentions sigmaos or omarchy.
+sigmaos_groups=$(pacman -Qqg 2>/dev/null | sort -u | grep -iE 'sigmaos|omarchy' || true)
+group_members=""
+if [[ -n $sigmaos_groups ]]; then
+  group_members=$(for g in $sigmaos_groups; do pacman -Qqg "$g" 2>/dev/null; done | sort -u || true)
+fi
+
+foreign=$(pacman -Qm 2>/dev/null | sort -u || true)
+
+emit() {
+  local section="$1" list="$2"
+  [[ -n $list ]] || return 0
+  case "$mode" in
+    names) printf '%s\n' "$list" ;;
+    markdown)
+      printf '| %s |\n| --- |\n' "$section"
+      printf '%s\n' "$list" | sed 's/^/| /; s/$/ |/'
+      printf '\n'
+      ;;
+    *)
+      printf '%s (%s):\n' "$section" "$(printf '%s\n' "$list" | grep -c .)"
+      printf '%s\n' "$list" | sed 's/^/  /'
+      printf '\n'
+      ;;
+  esac
+}
+
+# --names prints a single deduplicated stream for scripting.
+if [[ $mode == names ]]; then
+  { printf '%s\n' "$sigmaos_added"; printf '%s\n' "$group_members"; printf '%s\n' "$foreign"; } \
+    | sed '/^$/d' | sort -u
+  exit 0
+fi
+
+if [[ $mode == markdown ]]; then
+  echo '## SigmaOS package delta vs Arch `base`'
+  echo
+else
+  echo 'SigmaOS package delta vs Arch `base`'
+  echo '===================================='
+  echo
+fi
+
+emit 'Explicitly installed, not in `base`' "$sigmaos_added"
+emit 'SigmaOS group members' "$group_members"
+emit 'Foreign/AUR packages' "$foreign"
+
+if [[ $mode != markdown ]]; then
+  cat <<'NOTE'
+NOTE: `explicit` lists packages installed by name outside `base`.
+`SigmaOS group members` covers packages owned by sigmaos/omarchy groups.
+`Foreign` covers AUR and local builds. Union of all three = what a
+minimal `pacman -Rns` audit would call SigmaOS-added.
+NOTE
+fi

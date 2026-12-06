@@ -37,6 +37,18 @@ Priority order (inspired by Arch/SigmaOS):
 6. **pkg_add** — BSD systems
 7. **emerge** — Gentoo
 
+## Wrappers & Tests
+
+`wrappers/` contains the profile-aware per-format entry points used by the
+sigmaos-work toolchain (`sigmaos-apt`, `sigmaos-dnf`, `sigmaos-zypper`,
+`sigmaos-xbps`, `sigmaos-emerge`, `sigmaos-pacman`, `sigmaos-pkgsrc`,
+`sigmaos-pm` dispatcher, `sigmaos-update`, `sigmaos-pkg-diff`,
+`sigmaos-timeshift-integration`, `sigmaos-profile-save/load`). They resolve
+their base directory from the script location or `$SIGMAOS_WORK_DIR`.
+
+`tests/` holds the hermetic bash suites (`test_pm.sh`, `test_profile.sh`,
+`test_update.sh`) — stub binaries, no real package manager is invoked.
+
 ## Integration
 
 - Tracks installs in `~/.local/share/sigmaos/pm/installed.json`

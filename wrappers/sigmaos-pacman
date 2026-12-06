@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# sigmaos-pacman – Pacman/Arch package-manager wrapper for SigmaOS
+set -euo pipefail
+
+SIGMAOS_BASE="${SIGMAOS_WORK_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
+
+ACTION="${1:-install}"
+PKG="${2:-}"
+
+if [[ -z "$PKG" ]]; then
+    echo "Usage: sigmaos-pacman <install|remove|search> <package>" >&2
+    exit 1
+fi
+
+FORMAT=$(grep -m1 'format\s*=' "$SIGMAOS_BASE/system.toml" 2>/dev/null | sed 's/.*format\s*=\s*//' | tr -d '"' | tr -d "'" | xargs)
+if [[ "$FORMAT" != "arch-pkg" ]]; then
+    echo "sigmaos-pacman requires format=arch-pkg in system.toml (current: $FORMAT)" >&2
+    exit 1
+fi
+
+case "$ACTION" in
+    install)
+        echo "→ pacman -Syu --needed --noconfirm $PKG"
+        pacman -Syu --needed --noconfirm "$PKG"
+        ;;
+    remove)
+        echo "→ pacman -Rns --noconfirm $PKG"
+        pacman -Rns --noconfirm "$PKG"
+        ;;
+    search)
+        echo "→ pacman -Ss $PKG"
+        pacman -Ss "$PKG"
+        ;;
+    *)
+        echo "Unknown action: $ACTION" >&2
+        exit 1
+        ;;
+esac
+
+DB_DIR="$SIGMAOS_BASE/sigmaos-db/installed"
+mkdir -p "$DB_DIR"
+echo "$ACTION $PKG $(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$DB_DIR/pacman.log"
