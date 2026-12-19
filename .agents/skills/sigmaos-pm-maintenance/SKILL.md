@@ -1,6 +1,6 @@
 ---
 name: sigmaos-pm-maintenance
-description: Maintain SigmaOS-pm (sigmaos): Maintain SigmaOS-pm implementation, tests, security, and SigmaOS fleet parity.
+description: "Maintain SigmaOS-pm (sigmaos): Maintain SigmaOS-pm implementation, tests, security, and SigmaOS fleet parity."
 ---
 
 # SigmaOS-pm Maintenance & Parity Skill
