@@ -4,7 +4,7 @@
 
 ## 1. Current Working Status
 
-- **Description:** Package manager for SigmaOS
+- **Description:** Universal package manager dispatcher for SigmaOS. Delegates to the system's native package manager (apt, dnf, pacman, emerge, xbps, zypper) while tracking installs in the SigmaOS solver DB.
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `sigmaos-pm` · Version `0.1.0` · Kind `package_manager` · Category `sigmaos`
 - **Declared Maturity:** `Stable` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No
