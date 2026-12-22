@@ -11,8 +11,8 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 - **Implementation:** Rust — 1 source file(s), ~50 LOC + 5 shell script(s), ~382 LOC + shell tool(s): `sigmaos-pm`, `sigmaos-db`
 - **Language:** rust · **Maturity:** Stable
 - **Tests:** `tests/` present · **CI workflows:** 1
-- **Last commit:** docs(status): add generated What's-next block (maturity + milestone) (2026-12-21)
-- **Working tree:** 1 uncommitted change(s)
+- **Last commit:** docs: sync component description from manifest across doc surfaces (2026-12-22)
+- **Working tree:** clean
 
 ## Connection status
 
