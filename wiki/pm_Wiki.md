@@ -38,6 +38,22 @@ See `AGENTS.md` and `COMPONENT.toml` for the full contract and agent rules.
 
 **Next milestone:** Integration testing
 
+## Debian-Track Readiness (Debian/Mint-style stability)
+
+On the Debian track, `sigmaos-pm` must delegate to `apt`/`dpkg` (never pacman on Debian targets):
+
+- [ ] Signed `.deb` publish into `trixie-sigmaos` via `SigmaOS-pkgs-deb/scripts/publish-deb.sh` (maintainer GPG key `SIGMAOS_DEB_SIGN_KEY` from CI secrets).
+- [ ] Repo served over HTTPS at `SIGMAOS_DEB_REPO_URL`; referenced when building the Debian live image.
+- [ ] Installed-system verification on clean trixie: `apt install sigmaos-pm`; `piuparts` install/upgrade and `autopkgtest` smoke (`--help`, exit codes) green in CI.
+- [ ] Verify `sigmaos-pm` dispatches correctly to `apt`/`dpkg`/`apt-get` on Debian point releases; bump `COMPONENT.toml` `next_milestone` when a gate flips.
+
+## Maintenance & R&D (Debian-like stability)
+
+- Track Debian `apt`/`dpkg` stable releases and backport safe dispatch semantics compatible with SigmaOS identity.
+- Maintain a compatibility matrix: every `sigmaos-pm` subcommand vs. Debian `apt` reference behavior, with exit-code fidelity notes.
+- Regression watch: run dispatch tests on every Debian point release in CI; record results in `wiki/Regression-matrix.md`.
+- Research: atomic dispatcher transactions (stage → verify → commit → rollback on failure).
+
 ## See Also
 
 - [Home](Home.md)
