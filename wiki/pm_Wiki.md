@@ -1,6 +1,6 @@
 # SigmaOS-pm Component Wiki
 
-Universal package manager dispatcher for SigmaOS. Delegates to the system's native package manager (apt, dnf, pacman, emerge, xbps, zypper) while tracking installs in the SigmaOS solver DB.
+Universal package manager dispatcher for SigmaOS — delegates to the system's native package manager (apt, dnf, pacman, emerge, xbps, zypper) while tracking installs in the SigmaOS solver DB
 
 ## Overview
 

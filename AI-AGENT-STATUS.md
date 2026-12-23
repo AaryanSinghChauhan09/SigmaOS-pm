@@ -7,12 +7,12 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 ## Current working status
 
 - **Component:** SigmaOS-pm
-- **Description:** Universal package manager dispatcher for SigmaOS. Delegates to the system's native package manager (apt, dnf, pacman, emerge, xbps, zypper) while tracking installs in the SigmaOS solver DB.
+- **Description:** Universal package manager dispatcher for SigmaOS — delegates to the system's native package manager (apt, dnf, pacman, emerge, xbps, zypper) while tracking installs in the SigmaOS solver DB
 - **Implementation:** Rust — 1 source file(s), ~50 LOC + 5 shell script(s), ~382 LOC + shell tool(s): `sigmaos-pm`, `sigmaos-db`
 - **Language:** rust · **Maturity:** Stable
 - **Tests:** `tests/` present · **CI workflows:** 1
-- **Last commit:** docs: sync component description from manifest across doc surfaces (2026-12-22)
-- **Working tree:** 4 uncommitted change(s)
+- **Last commit:** docs: add Debian-track readiness and maintenance notes to wiki (2026-12-23)
+- **Working tree:** 5 uncommitted change(s)
 
 ## Connection status
 
