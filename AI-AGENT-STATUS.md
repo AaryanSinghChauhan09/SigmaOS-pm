@@ -11,8 +11,8 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 - **Implementation:** Rust — 1 source file(s), ~50 LOC + 5 shell script(s), ~382 LOC + shell tool(s): `sigmaos-pm`, `sigmaos-db`
 - **Language:** rust · **Maturity:** Stable
 - **Tests:** `tests/` present · **CI workflows:** 1
-- **Last commit:** docs: add Debian-track readiness and maintenance notes to wiki (2026-12-23)
-- **Working tree:** 5 uncommitted change(s)
+- **Last commit:** chore: sync component description + track Cargo.lock for bin crate (2026-12-23)
+- **Working tree:** clean
 
 ## Connection status
 
