@@ -60,6 +60,22 @@ Architectural and reliability patterns inspired by mature open-source components
 2. Enforce cryptographic signature + SHA-256/BLAKE3 manifest verification across all build and install pipelines.
 3. Wire reproducible chroot/container builds and QEMU boot/install smoke tests into CI.
 
+### 4.3 Debian-Track Readiness (Debian/Mint-style stability)
+
+On the Debian track, `sigmaos-pm` must delegate to `apt`/`dpkg` (never pacman on Debian targets):
+
+1. **Signed publish** — `.deb` packages built by `scripts/build-deb.sh` must be ingested into the `trixie-sigmaos` reprepro suite via `SigmaOS-pkgs-deb/scripts/publish-deb.sh`, signed with a maintainer-held GPG signing key (`SIGMAOS_DEB_SIGN_KEY` from CI secrets, never committed).
+2. **Repo hosting** — the suite served over HTTPS and referenced via `SIGMAOS_DEB_REPO_URL` when building the Debian live image.
+3. **Installed-system verification** — `apt install sigmaos-pm` on a clean trixie system; `piuparts` install/upgrade and `autopkgtest` smoke (`--help`, exit codes) green in CI.
+4. **Parity upkeep** — verify `sigmaos-pm` dispatches correctly to `apt`/`dpkg`/`apt-get` on Debian point releases; bump `COMPONENT.toml` `next_milestone` when a gate flips.
+
+### 4.4 Maintenance & R&D (Debian-like stability)
+
+- Track Debian `apt`/`dpkg` stable releases and backport safe dispatch semantics compatible with SigmaOS identity.
+- Maintain a compatibility matrix: every `sigmaos-pm` subcommand vs. Debian `apt` reference behavior, with exit-code fidelity notes.
+- Regression watch: run dispatch tests on every Debian point release in CI; record results in `wiki/Regression-matrix.md`.
+- Research: atomic dispatcher transactions (stage → verify → commit → rollback on failure).
+
 <!-- sigmaos-whats-next:begin -->
 
 ## What's next
