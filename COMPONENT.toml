@@ -8,6 +8,7 @@ kind = "package_manager"
 version = "0.1.0"
 format = "source"
 id = "sigmaos-pm"
+language = "shell"
 license = "GPL-3.0-or-later"
 
 description = "Universal package manager dispatcher for SigmaOS \u2014 delegates to the system's native package manager (apt, dnf, pacman, emerge, xbps, zypper) while tracking installs in the SigmaOS solver DB"
