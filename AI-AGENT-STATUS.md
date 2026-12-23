@@ -8,10 +8,10 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-pm
 - **Description:** Universal package manager dispatcher for SigmaOS — delegates to the system's native package manager (apt, dnf, pacman, emerge, xbps, zypper) while tracking installs in the SigmaOS solver DB
-- **Implementation:** Rust — 1 source file(s), ~50 LOC + 5 shell script(s), ~382 LOC + shell tool(s): `sigmaos-pm`, `sigmaos-db`
-- **Language:** rust · **Maturity:** Stable
+- **Implementation:** 5 shell script(s), ~382 LOC + shell tool(s): `sigmaos-pm`, `sigmaos-db`
+- **Language:** shell · **Maturity:** Stable
 - **Tests:** `tests/` present · **CI workflows:** 1
-- **Last commit:** chore: sync component description + track Cargo.lock for bin crate (2026-12-23)
+- **Last commit:** chore(manifest): backfill language field (2026-12-23)
 - **Working tree:** clean
 
 ## Connection status
