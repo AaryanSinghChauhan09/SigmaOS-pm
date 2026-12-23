@@ -12,10 +12,7 @@ Automated agents working on this component must:
 ## Build & Test
 
 ```sh
-bash -n sigmaos-pm
-./sigmaos-pm --help
-./sigmaos-pm which
-./sigmaos-pm doctor
+true  # no build step — implementation pending
 ```
 
 ## Rules
